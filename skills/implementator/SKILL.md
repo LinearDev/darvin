@@ -1,6 +1,6 @@
 ---
 name: implementator
-description: Use when a high-level plan (from the sibling plan skill), an approved spec, or settled requirements need to be turned into a detailed, executable implementation plan - concrete tasks with exact files, complete code, and verification steps - before any code is written. NOT for exploring intent (that is the plan skill) and NOT for executing (that is the executor skill).
+description: Use when a high-level plan (from the sibling plan skill), an approved spec, or settled requirements need to be turned into a detailed, executable implementation plan before any code is written. NOT for exploring intent (that is the plan skill) and NOT for executing (that is the executor skill).
 ---
 
 # Implementator — write the actual implementation plan
@@ -15,18 +15,20 @@ The input is the high-level plan produced by the sibling `plan` skill (or an equ
 
 - **Check its question ledger.** Every plan-shaping question must be answered or explicitly accepted as open by the user. An open question that changes a task's shape BLOCKS that task — mark the task `blocked-on: Q<n>` rather than guessing an answer.
 - If there is no high-level plan and the request is still vague, route to the `plan` skill first — detailing an uninterrogated idea produces confident nonsense.
-- Ground exactly as the sibling skills do: `docs/local.config.json` index, then the architecture map (build it per `../../references/architecture-map.md` if missing).
+- Ground exactly as the sibling skills do: each in-scope repo's own `docs/local.config.json` index (per-project, at that repo's root), then the architecture map and the relevant feature knowledge files (`docs/darvin/features/`); if the map is missing, run the sibling `architect` skill first.
 
 ## Write for the cheapest executor
 
-**REQUIRED SUB-SKILL:** superpowers:writing-plans — it is the format authority: bite-sized steps (one action, 2–5 minutes), TDD cycle per task (failing test → verify fail → minimal code → verify pass → commit), exact file paths, complete code in every code step, exact commands with expected output, Interfaces blocks (Consumes/Produces with exact signatures — a task's implementer sees ONLY their task), and the No Placeholders rule ("TBD", "handle edge cases", "similar to Task N" are plan failures).
+**REQUIRED SUB-SKILL:** superpowers:writing-plans — it is the format authority (its `docs/superpowers/plans/` save path is overridden by the darvin path below): bite-sized steps (one action, 2–5 minutes), TDD cycle per task (failing test → verify fail → minimal code → verify pass → commit), exact file paths, complete code in every code step, exact commands with expected output, Interfaces blocks (Consumes/Produces with exact signatures — a task's implementer sees ONLY their task), and the No Placeholders rule ("TBD", "handle edge cases", "similar to Task N" are plan failures).
 
 This skill tightens it further, because the executor's implementers are minimal-context cheap models:
 
 - **Zero-inference rule**: every value an implementer needs is IN the task — table/column names resolved from the canonical schema (never "check the schema"), the repo's exact gate commands with expected output (from the architecture map's Makefile/CI targets), error codes from the project taxonomy, naming copied from the surrounding code.
 - **Contract mirroring is spelled out**: when a contract (schema, event payload, error enum) is duplicated across repos, the plan contains one task per consumer repo — never a note saying "remember to mirror".
 - **Per-task verification is executable**: each task ends with the exact command(s) proving it done and the expected output — the executor's controller re-runs these, it does not trust the implementer's word (Truth).
-- **Commit steps are drafts, not permissions**: keep writing-plans' per-task Commit steps with fully drafted messages, but note in the plan header that they execute only under the executor's explicit commit authorization (the darvin no-auto-commit rule in `ttt.md`) — a plan step is never itself the authorization.
+- **Commit steps are drafts, never actions**: keep writing-plans' per-task Commit steps with fully drafted messages, and note in the plan header that the executor never runs them — each becomes a drafted commit the dev reviews and applies (the darvin no-auto-commit rule in `ttt.md`).
+- **Keep writing-plans' Global Constraints header section** (even if it's short): the executor sends it to every implementer alongside the task text — a constraint that lives only in prose elsewhere never reaches them.
+- **The LAST task is always the knowledge-base update** (REQUIRED — a plan without it is incomplete): update the affected `docs/darvin/features/<feature>.md` files (create one for a new feature), the architecture map sections the change invalidates, and the repo's `docs/local.config.json`. Spell out WHICH files and WHICH sections, like any other task — "update the docs" with no targets is a placeholder.
 
 ## Carry the ledger forward
 
@@ -34,7 +36,7 @@ The implementation plan document starts with a **Carried context** section: the 
 
 ## Save and register
 
-Save to `docs/plans/YYYY-MM-DD-<feature>-implementation.md` in the target project (user preference overrides) and register it in `docs/local.config.json`. The high-level plan stays — the two documents cross-link.
+Save to `docs/darvin/plans/YYYY-MM-DD-<feature>.md` inside the repo that owns the feature — same repo as the high-level spec, which lives in `docs/darvin/spec/` (user preference overrides) — and register it in THAT repo's `docs/local.config.json`. The spec stays — the two documents cross-link.
 
 ## Self-review before handing over
 
@@ -47,4 +49,4 @@ Run writing-plans' self-review (spec coverage, placeholder scan, type consistenc
 
 - This skill writes the plan document ONLY — no code, no branches, no commits. Execution is a separate explicit authorization via the sibling `executor` skill.
 - Never connects to the database; a data question found while detailing becomes handed-over SQL, exactly as in the sibling skills.
-- Capability failures (checkout, docs index, git auth) route to the sibling `preflight` skill.
+- Capability failures (checkout, docs index) route to the sibling `preflight` skill.

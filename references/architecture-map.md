@@ -1,6 +1,6 @@
 # Architecture map — what to capture before investigating
 
-The map is the grounding document every investigation reads first. Build it by exploring the target project's code — never from memory — and save it IN the target project (e.g. `.claude/references/architecture.md`), date-stamped ("Verified against the repos on YYYY-MM-DD. When code and this doc disagree, the code wins."). Refresh sections as they drift.
+The map is the grounding document every investigation reads first. Build it by exploring the target project's code — never from memory — and save it under the `docs/` of the repo that owns the system view (e.g. `backend-proj/docs/architecture.md`), date-stamped ("Verified against the repos on YYYY-MM-DD. When code and this doc disagree, the code wins."). Register it in that repo's `docs/local.config.json` (the per-project documentation index); sibling repos' indexes link to it by relative path (e.g. `../backend-proj/docs/architecture.md`) rather than duplicating it. Refresh sections as they drift.
 
 Capture, with concrete file paths for everything:
 

@@ -19,10 +19,11 @@ Answer a production question — or root-cause a defect — the way a senior eng
 
 Investigating "from memory" is the known failure mode. Before working any layer:
 
-1. Check the target project for `docs/local.config.json` — the documentation index. When present, its `docs` entries are the authoritative list of the project's context docs (architecture, infrastructure, runbooks); read the ones relevant to the question instead of hunting the tree.
-2. Look for the target project's architecture map — a dated reference covering topology, schema source of truth, event contracts, correlation keys, and known flows (the index's `architecture` entry, or commonly `docs/architecture.md` / `.claude/references/architecture.md`).
-3. If no map exists, BUILD one before deep investigation using the checklist in `../../references/architecture-map.md` (path relative to this SKILL.md) — explore the code, don't guess. Save it in the target project, date-stamped, and register it in `docs/local.config.json` (create the index if missing).
-4. When the map and the code disagree, the code wins — fix the map.
+1. Check EACH project (repo) in scope for its own `docs/local.config.json` — the documentation index is PER-PROJECT, at that repo's root (`front-end-proj/docs/local.config.json`, `backend-proj/docs/local.config.json`, ...), never one workspace-level file. When present, its `docs` entries are the authoritative list of that project's context docs (architecture, infrastructure, runbooks); read the ones relevant to the question instead of hunting the tree.
+2. Look for the target project's architecture map — a dated reference covering topology, schema source of truth, event contracts, correlation keys, and known flows (the index's `architecture` entry; fallback when no index exists: the owning repo's `docs/architecture.md`).
+3. When the request names a feature, read its knowledge file first (`<repo>/docs/darvin/features/<feature>.md`) — that is the per-feature knowledge base the `architect` skill maintains.
+4. If no map exists, run the sibling `architect` skill BEFORE deep investigation — it sweeps the project and writes the map (per `../../references/architecture-map.md`), the feature files, and the indexes. Don't hand-build a partial map inline.
+5. When the knowledge base and the code disagree, the code wins — fix the doc (or re-run `architect` in refresh mode).
 
 Then read `../../references/investigation-playbook.md` for the per-layer recipes.
 
@@ -32,7 +33,7 @@ Typical order: **health (is it up) → logs (why) → DB (state) → message bro
 
 ## Hard rules
 
-- **NEVER connect to the database — hand SQL to the dev.** The investigator never opens a DB connection and never executes SQL, not even a read-only SELECT: no psql, no ORM console, no DB client of any kind. Layer 3 evidence is gathered by preparing the exact query (schema-verified, copy-paste-ready) and handing it to the dev, who runs it and pastes the result back. Interpreting the pasted result is the investigator's job; touching the database is not. This holds even when a connection string is sitting in an env file — available is not authorized.
+- **NEVER query a shared or deployed database — hand SQL to the dev.** The investigator never executes a query against a shared/staging/production data store by ANY means — a DB client (psql etc.), an ORM console, an admin/debug HTTP endpoint, or exec into a running container. Layer 3 evidence is gathered by preparing the exact query (schema-verified, copy-paste-ready) and handing it to the dev, who runs it and pastes the result back. Interpreting the pasted result is the investigator's job; touching the database is not. This holds even when a connection string is sitting in an env file — available is not authorized. EXEMPT: a local ephemeral test database the repo's own test suite spins up, containing no production data — running that suite (integration tests included) is fine and is part of the mechanical gate.
 - **Schema from the owning service's code only.** Before writing ANY SQL to hand over, resolve every table/column from the canonical ORM schema + migrations identified in the architecture map. Duplicated schema copies in other services drift — never trust them, never write a column from memory.
 - **SELECT-before-UPDATE.** Any proposed mutation on prod data is handed over as a pair: first the same `WHERE` as a `SELECT` for the dev to run and confirm it returns only the intended rows, then — only after that confirmation — the mutation itself. Never hand over a mutation without its verification SELECT.
 - **Detect errors by code, never by message.** Match stable error codes / types; messages are unstable.
@@ -57,12 +58,13 @@ A short findings digest:
 
 ## Fix-mode — gated, red-before-green
 
-Entered ONLY after the human OKs the escalation. When asking for that OK, also ask the commit mode (the darvin no-auto-commit rule, `ttt.md`): per-step commits pre-authorized for this fix, or work accumulated in the worktree with drafted commits presented at the end. "Fix it" alone never authorizes a `git commit`.
+Entered ONLY after the human OKs the escalation. An upfront "fix it" in the original request is NOT that OK — the OK is given in response to the PROPOSED fix, after the `valid-defect` verdict and the confirmed root cause are on the table (see the `ttt.md` rationalization table). Commits are never run by the agent: the fix accumulates in the worktree as drafted commits (message + file list) the dev applies (the no-auto-commit rule, `ttt.md`).
 
-- **REPRODUCE FIRST**: the first commit (or first drafted commit) is a test that reproduces the defect and FAILS on current code; the fix turns it green (superpowers:test-driven-development). If the defect only reproduces in production and no local red test is possible, label the outcome `fix-unverified` — never claim verification off a suite that never went red.
+- **REPRODUCE FIRST**: the first drafted commit is a test that reproduces the defect and FAILS on current code; the fix turns it green (superpowers:test-driven-development). If the defect only reproduces in production and no local red test is possible, label the outcome `fix-unverified` — never claim verification off a suite that never went red.
 - Work on a `fix/<short-desc>` branch/worktree in the ONE service that owns the defect. If contracts (schema, event payloads, error codes) are copy-pasted across repos, a contract change must be mirrored in every consumer — list them explicitly.
-- Gate every commit with the repo's own mechanical checks (Makefile / CI targets: format, lint, typecheck/build, tests — respecting the repo's constraints, e.g. sequential test runs). Before claiming done, apply superpowers:verification-before-completion — run the gate and show the output.
-- **STOP at the push boundary.** Build locally (committing only per the authorized commit mode), then stop: push, PR/MR, deploy, and any prod restart/redrive are each a SEPARATE explicit instruction, never implied by "fix it".
+- Gate every drafted-commit boundary with the repo's own mechanical checks (Makefile / CI targets: format, lint, typecheck/build, tests — respecting the repo's constraints, e.g. sequential test runs). Before claiming done, apply superpowers:verification-before-completion — run the gate and show the output.
+- **Update the knowledge base with the fix, in the same worktree**: amend the owning `docs/darvin/features/<feature>.md` — the failure-points section gains the confirmed root cause and loses (or corrects) the gotcha the fix removed — plus any architecture-map section the fix invalidated. Re-date the touched files (the `architect` refresh rules). A fix that leaves the docs describing the old buggy behavior is not complete.
+- **STOP at the push boundary.** Build locally (as drafted commits the dev applies), then stop: push, PR/MR, deploy, and any prod restart/redrive are each a SEPARATE explicit instruction, never implied by "fix it".
 
 ## On capability failure
 

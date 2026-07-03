@@ -24,10 +24,9 @@
 >   setup gap the dev fixes; the entry's remediation is the fix.
 > - `MANUAL` — no automated probe-passable form BY DESIGN; the working path is a human step.
 >   Reported, never red, never blocks. Used ONLY where an entry declares it.
-> - `DEFERRED` — the entry marks itself no-probe-by-design.
 >
 > Gating rule: `required-by` is NOT the same as "blocks on FAIL". Each entry states its on-fail
-> disposition; only a blocking FAIL stops a path. `MANUAL` / `DEFERRED` / non-blocking rows are
+> disposition; only a blocking FAIL stops a path. `MANUAL` / non-blocking rows are
 > reported but never enter "fix before running".
 
 ## Required-by legend
@@ -38,6 +37,7 @@
 - **plan** = the `plan` skill (question-driven planning; reads code + docs, never the runtime).
 - **implementator** = the `implementator` skill (detailing the implementation plan; same read-only needs as plan).
 - **execute** = the `executor` skill (worktree build via subagents + mechanical gate + /code-review).
+- **architect** = the `architect` skill (whole-project sweep; writes the knowledge base other paths read).
 
 ## Capabilities
 
@@ -49,42 +49,48 @@
   PASS = every declared repo prints a commit hash. FAIL = missing directory or not a git repo.
 - **remediation**: Clone the missing repo(s) into the repos root the map declares, or fix the
   map's repos-root path if the checkout moved.
-- **required-by**: investigate, fix, review, plan, implementator, execute. **On fail: blocks all paths.**
+- **required-by**: investigate, fix, review, plan, implementator, execute, architect. **On fail: blocks all paths.**
 
 ### architecture-map
 
 - **what**: The target project's dated architecture map — the read-gate document every
   investigation grounds on (see `architecture-map.md` for what it must contain).
-- **probe**: The map file exists at the location the project uses (the `docs/local.config.json`
-  index's `architecture` entry when present; otherwise commonly `.claude/references/architecture.md`
-  or `docs/architecture.md`), its header carries a
+- **probe**: The map file exists at the location the owning repo's `docs/local.config.json`
+  declares under its `architecture` entry (fallback when no index exists yet: that repo's
+  `docs/architecture.md`), its header carries a
   "Verified against the repos on YYYY-MM-DD" date, and sections 1–7 of the checklist are present
   (non-empty). PASS = all three. FAIL = missing file, undated, or checklist sections absent.
   Additionally report the date's age; a map older than the newest commit across the repos is
   stale — still `OK`, but say so.
-- **remediation**: Build (or refresh) the map per `architecture-map.md` — explore the code,
-  don't guess; save it in the target project, date-stamped.
-- **required-by**: investigate, fix, plan, implementator. **On fail: blocks investigation and
-  planning** (the skills' grounding step builds it — the remediation IS that step).
+- **remediation**: Run the `architect` skill — it sweeps the whole project and writes the map
+  (content contract: `architecture-map.md`), the per-feature knowledge files, and the
+  documentation indexes, date-stamped.
+- **required-by**: investigate, fix, plan, implementator, execute. **On fail: blocks investigation and
+  planning** (the `architect` skill is the remediation; `architect` itself is what this FAIL routes to,
+  so it is never blocked by it).
 
 ### docs-config
 
-- **what**: `docs/local.config.json` in the target project — the machine-readable documentation
-  index. It declares where the rest of the project/infrastructure documentation lives, so an LLM
-  agent can load the full project context without hunting for it. Expected shape: a JSON object
-  with a `docs` array, each entry `{ "name": "...", "path": "<repo-relative file or dir>",
-  "description": "what this doc covers" }`.
-- **probe**: COMPOSITE, from the target project root:
+- **what**: `docs/local.config.json` at EACH project's (repo's) root — the machine-readable
+  documentation index. PER-PROJECT, never a single workspace-level file: in a checkout holding
+  `front-end-proj/`, `backend-proj/`, etc., each repo carries its own `front-end-proj/docs/local.config.json`,
+  `backend-proj/docs/local.config.json`. Each index declares where that project's
+  documentation lives, so an LLM agent can load the project's full context without hunting for
+  it. Expected shape: a JSON object with a `docs` array, each entry
+  `{ "name": "...", "path": "<path relative to THAT repo's root>", "description": "what this doc covers" }`.
+- **probe**: COMPOSITE, run per repo — for EVERY repo the target checkout declares (map section 1),
+  from that repo's root:
   1. `test -f docs/local.config.json` — the file exists;
   2. `jq -e '.docs | type == "array" and length > 0' docs/local.config.json` — valid JSON with a
      non-empty `docs` array;
-  3. every declared `path` resolves: `jq -r '.docs[].path' docs/local.config.json` and `test -e`
-     each one.
-  PASS = all three legs. FAIL = file missing, invalid JSON / empty index, or any declared path
-  dangling (name the dangling entries).
-- **remediation**: Create `docs/local.config.json` in the target project root and register every
-  infrastructure/context doc in it (architecture map, runbooks, deployment notes, API contracts,
-  env/infra descriptions):
+  3. every declared `path` resolves relative to that repo's root: `jq -r '.docs[].path' docs/local.config.json`
+     and `test -e` each one.
+  PASS = all three legs in every repo in scope. FAIL = any repo missing the file, invalid
+  JSON / empty index, or any declared path dangling — name the failing repos and entries.
+- **remediation**: Create `docs/local.config.json` under EACH repo's own `docs/` and register that
+  project's docs in it (architecture map, runbooks, deployment notes, API contracts, env/infra
+  descriptions). A doc owned by another repo is linked by a path reaching into that repo (e.g.
+  `../backend-proj/docs/architecture.md`) rather than duplicated:
 
   ```json
   {
@@ -117,8 +123,10 @@
 ### db-read
 
 - **what**: SQL evidence for Layer 3 — via the dev, ONLY. By hard constraint of the `investigate`
-  skill, the agent never opens a DB connection and never executes SQL (not even SELECT): it
+  skill, the agent never queries a shared or deployed database by any means (not even SELECT): it
   prepares schema-verified queries, hands them to the dev, and interprets the pasted results.
+  (Local ephemeral test databases the repo's own test suite spins up, with no production data,
+  are exempt — running the suite is fine.)
 - **probe**: MANUAL by design — there is deliberately no automated connection to probe. Do NOT
   test connectivity, do NOT install a client, do NOT read connection strings from env files for
   this entry.
