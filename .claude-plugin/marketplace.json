@@ -1,0 +1,13 @@
+{
+  "name": "darvin",
+  "owner": {
+    "name": "Eugene K"
+  },
+  "plugins": [
+    {
+      "name": "darvin-flow",
+      "source": "./",
+      "description": "Production investigation, triage, and gated-fix skills for backend service projects."
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+---
+name: investigate
+description: Use when investigating a production question, error, or suspected bug in a backend service project - "why did X fail", a stuck payment / job / flow, data not credited or not updated, missing or stale records, a queue or consumer backlog, an alert, a customer report, a stats or triage question - or when asked to review a proposed change or diff for such a project.
+---
+
+# Investigate a production question or defect
+
+Answer a production question — or root-cause a defect — the way a senior engineer does: know the topology before touching it, consult only the layers the signal points to, prove the claim before stating it. The default output is a read-only findings digest; a fix happens only under a separate human gate.
+
+**REQUIRED BACKGROUND:** `../../references/ttt.md` (relative to this SKILL.md) — **TTT (Truth, Trust, Transparency)** is the constitution of this skill set and governs every mode here: evidence-graded claims and honest verdicts (Truth), gated escalations and no claimed-but-only-prepared actions (Trust), and findings digests that carry the unknowns, the degraded layers, and the unflattering results (Transparency). When any shortcut conflicts with TTT, TTT wins.
+
+## Three modes — detect from the request, never silently fix
+
+- **investigate-only (DEFAULT)** — a question with no code change: "why did X fail", a stuck flow, a stats question, triage. Read-only. Output = a findings digest. NO branch, NO edit, NO restart of anything.
+- **fix-mode (investigate → root-cause → fix)** — a defect that warrants a code change. Run the investigate phase first; only with a `valid-defect` verdict AND a confirmed root cause, PROPOSE the fix and STOP. Enter fix-mode ONLY after the human OKs it — never silently start editing. `works-as-intended` / `invalid-or-duplicate` verdicts STOP with the reason; there is nothing to fix.
+- **review-mode** — a diff / PR / MR handed over for review. Ground on a local checkout of the author's branch (`git fetch` + `git diff <base>...<head>`, read changed files fully at the head commit). Before flagging a pattern, grep the codebase for existing usage — an established convention is noted, not flagged. Draft findings as **Summary / Critical / Suggestions / Questions**; never edit the author's branch.
+
+## Ground on an architecture map first (read-gate)
+
+Investigating "from memory" is the known failure mode. Before working any layer:
+
+1. Check the target project for `docs/local.config.json` — the documentation index. When present, its `docs` entries are the authoritative list of the project's context docs (architecture, infrastructure, runbooks); read the ones relevant to the question instead of hunting the tree.
+2. Look for the target project's architecture map — a dated reference covering topology, schema source of truth, event contracts, correlation keys, and known flows (the index's `architecture` entry, or commonly `docs/architecture.md` / `.claude/references/architecture.md`).
+3. If no map exists, BUILD one before deep investigation using the checklist in `../../references/architecture-map.md` (path relative to this SKILL.md) — explore the code, don't guess. Save it in the target project, date-stamped, and register it in `docs/local.config.json` (create the index if missing).
+4. When the map and the code disagree, the code wins — fix the map.
+
+Then read `../../references/investigation-playbook.md` for the per-layer recipes.
+
+## Consult proportionally, on signal
+
+Typical order: **health (is it up) → logs (why) → DB (state) → message broker (did the event flow) → external systems (what actually happened outside)**. A trivial question hits ONE layer picked by signal. Never query every layer blanket.
+
+## Hard rules
+
+- **NEVER connect to the database — hand SQL to the dev.** The investigator never opens a DB connection and never executes SQL, not even a read-only SELECT: no psql, no ORM console, no DB client of any kind. Layer 3 evidence is gathered by preparing the exact query (schema-verified, copy-paste-ready) and handing it to the dev, who runs it and pastes the result back. Interpreting the pasted result is the investigator's job; touching the database is not. This holds even when a connection string is sitting in an env file — available is not authorized.
+- **Schema from the owning service's code only.** Before writing ANY SQL to hand over, resolve every table/column from the canonical ORM schema + migrations identified in the architecture map. Duplicated schema copies in other services drift — never trust them, never write a column from memory.
+- **SELECT-before-UPDATE.** Any proposed mutation on prod data is handed over as a pair: first the same `WHERE` as a `SELECT` for the dev to run and confirm it returns only the intended rows, then — only after that confirmation — the mutation itself. Never hand over a mutation without its verification SELECT.
+- **Detect errors by code, never by message.** Match stable error codes / types; messages are unstable.
+- **Don't attribute behavior to scaffold code.** A service that exists as a WIP skeleton has no runtime behavior; check what actually writes the data before blaming a component by its name.
+- **Never assume request IDs exist.** Establish the project's real correlation keys (a signature/idempotency UUID, an external tx hash, a user id) from the map, and follow one key through the services in flow order.
+
+## Cross-cutting discipline
+
+- **Verify before you conclude.** No conclusion until the evidence is in hand; label a hypothesis AS a hypothesis ("possibly X") until proven. For any nontrivial bug, follow superpowers:systematic-debugging — root cause before fix proposals.
+- **Do not conflate similar-sounding flows** (deposit vs withdrawal, similarly-named wallets/queues/services, test vs prod environment). Confirm the exact failure mode.
+- **Retract on correction** — explicitly and immediately, no rephrasing to seem partially right.
+- **Hunt silent drops first** when an event "disappeared" — most lost events die at a logged-and-ack'd no-op branch or a dead consumer task, not in a line you'll find by grepping "error". See the playbook's silent-drop method.
+
+## Investigate-only output
+
+A short findings digest:
+
+- **What was checked** — the layers consulted and the signal that picked them.
+- **Evidence** — IDs, counts, log lines, SQL results; log only IDs and key values, never whole entities.
+- **Conclusion OR a clearly-flagged hypothesis.**
+- **Defect verdict** (when the question is "is X a bug") — exactly one of `valid-defect` / `works-as-intended` / `needs-repro` / `invalid-or-duplicate`, with the evidence. Only `valid-defect` may be proposed for fix-mode.
+
+## Fix-mode — gated, red-before-green
+
+Entered ONLY after the human OKs the escalation. When asking for that OK, also ask the commit mode (the darvin no-auto-commit rule, `ttt.md`): per-step commits pre-authorized for this fix, or work accumulated in the worktree with drafted commits presented at the end. "Fix it" alone never authorizes a `git commit`.
+
+- **REPRODUCE FIRST**: the first commit (or first drafted commit) is a test that reproduces the defect and FAILS on current code; the fix turns it green (superpowers:test-driven-development). If the defect only reproduces in production and no local red test is possible, label the outcome `fix-unverified` — never claim verification off a suite that never went red.
+- Work on a `fix/<short-desc>` branch/worktree in the ONE service that owns the defect. If contracts (schema, event payloads, error codes) are copy-pasted across repos, a contract change must be mirrored in every consumer — list them explicitly.
+- Gate every commit with the repo's own mechanical checks (Makefile / CI targets: format, lint, typecheck/build, tests — respecting the repo's constraints, e.g. sequential test runs). Before claiming done, apply superpowers:verification-before-completion — run the gate and show the output.
+- **STOP at the push boundary.** Build locally (committing only per the authorized commit mode), then stop: push, PR/MR, deploy, and any prod restart/redrive are each a SEPARATE explicit instruction, never implied by "fix it".
+
+## On capability failure
+
+If a capability this skill depends on fails mid-run (container-logs, broker-read, health-endpoints, git-remote-auth, repo-gate), invoke the sibling `preflight` skill for THAT capability id — it probes it for real and prints the manifest's remediation. Apply the fix and retry, or stop and report. The database is never such a capability: SQL always goes through the dev (see Hard rules), so there is nothing to diagnose — do NOT respond to a slow dev round-trip by connecting directly.
+
+## Hand over operational actions — never claim you ran them
+
+For a service restart, a consumer recovery, a redrive, or anything needing prod access you don't have, produce the exact command/parameter set and hand it to the dev. Never claim an operational action was executed when it was only prepared.
