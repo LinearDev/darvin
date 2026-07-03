@@ -59,27 +59,21 @@ references/
 - **executor** — executes an approved implementation plan in a git worktree via the superpowers:subagent-driven-development flow: fresh implementer subagent per task on the **cheapest model available** (explicit escalation ladder, reported never silent), controller re-runs every verification and the repo's mechanical gate itself, then the whole diff is gated by **`/code-review` at high effort on the normal session model** — findings fixed or explicitly user-accepted, never dropped. Stops at the push boundary.
 - **preflight** — actively probes every preconfig the skills depend on (checkout, architecture map, `docs/local.config.json` documentation index, container logs, broker CLI, health endpoints, toolchain gate, git auth; the DB is manual-by-design — dev-run SQL, never probed) and prints a readiness matrix with a verbatim fix for each failure. Run it on install as the setup guide, or targeted (`/preflight broker-read`) when a capability fails mid-investigation.
 
-## The documentation index (`docs/local.config.json`)
+## The external-docs index (`docs/local.config.json`)
 
-**Per-project, at each repo's root** — never one workspace-level file. In a checkout holding several projects, each carries its own:
-
-```
-front-end-proj/docs/local.config.json
-backend-proj/docs/local.config.json
-```
-
-Each index points at that project's documentation (architecture, infrastructure, runbooks; paths relative to that repo's root — a doc owned by a sibling repo is linked, e.g. `../backend-proj/docs/architecture.md`, not duplicated), so any LLM agent can load the project's full context without hunting the tree:
+**Per-project, at each repo's root** — never one workspace-level file. The index links knowledge documents that live OUTSIDE the repo into its local knowledge base (a sibling repo's architecture map or feature files, shared runbooks), so an agent working in this repo can reach the cross-repo context:
 
 ```json
 {
   "docs": [
-    { "name": "architecture", "path": "docs/architecture.md", "description": "topology, schema source of truth, event contracts, key flows" },
-    { "name": "infrastructure", "path": "docs/infra.md", "description": "hosts, containers, DB/broker endpoints, deploy surface" }
+    { "name": "backend-architecture", "path": "../backend-proj/docs/architecture.md", "description": "system map owned by the backend: topology, schema source of truth, contracts, key flows" }
   ]
 }
 ```
 
-`preflight` validates it (exists, parses, no dangling paths); `investigate` reads it first as the read-gate's entry point.
+What it is NOT: a registry of the repo's own docs. Local knowledge files are discovered by convention (`docs/architecture.md`, `docs/darvin/features/`) and never registered; working documents (plans, specs, investigation outputs) never appear in any index. A repo with nothing external to link carries `{"docs": []}`.
+
+`preflight` validates it (exists, parses, no dangling paths, no self-registrations); the skills read local docs by convention first, then follow the index's external links.
 
 The darvin skills write their own documents under each repo's `docs/darvin/`:
 
@@ -90,6 +84,6 @@ The darvin skills write their own documents under each repo's `docs/darvin/`:
 <repo>/docs/darvin/plans/YYYY-MM-DD-<feature>.md   # implementation plan (implementator skill)
 ```
 
-all registered in that repo's `docs/local.config.json`.
+The architecture map and feature files are registered in that repo's `docs/local.config.json`; **spec and plans documents are NOT** — the index is the knowledge base only, never working documents (plans, specs, investigation outputs).
 
 **The knowledge base stays current by contract**: every implementation plan's REQUIRED last task is the knowledge-base update; the executor updates the affected feature files / map sections in the same worktree as the code (and does it even if the plan forgot); a fix in investigate fix-mode amends the feature's failure-points section; `architect`'s change-scoped refresh mode handles any other after-change update. Code changed + docs untouched = the work is not complete.

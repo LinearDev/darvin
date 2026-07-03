@@ -55,9 +55,9 @@
 
 - **what**: The target project's dated architecture map — the read-gate document every
   investigation grounds on (see `architecture-map.md` for what it must contain).
-- **probe**: The map file exists at the location the owning repo's `docs/local.config.json`
-  declares under its `architecture` entry (fallback when no index exists yet: that repo's
-  `docs/architecture.md`), its header carries a
+- **probe**: The map file exists at its convention path — `docs/architecture.md` in the repo
+  that owns the system view (other repos reach it via their `docs/local.config.json` external
+  links), its header carries a
   "Verified against the repos on YYYY-MM-DD" date, and sections 1–7 of the checklist are present
   (non-empty). PASS = all three. FAIL = missing file, undated, or checklist sections absent.
   Additionally report the date's age; a map older than the newest commit across the repos is
@@ -71,32 +71,36 @@
 
 ### docs-config
 
-- **what**: `docs/local.config.json` at EACH project's (repo's) root — the machine-readable
-  documentation index. PER-PROJECT, never a single workspace-level file: in a checkout holding
-  `front-end-proj/`, `backend-proj/`, etc., each repo carries its own `front-end-proj/docs/local.config.json`,
-  `backend-proj/docs/local.config.json`. Each index declares where that project's
-  documentation lives, so an LLM agent can load the project's full context without hunting for
-  it. Expected shape: a JSON object with a `docs` array, each entry
-  `{ "name": "...", "path": "<path relative to THAT repo's root>", "description": "what this doc covers" }`.
+- **what**: `docs/local.config.json` at EACH project's (repo's) root — the EXTERNAL-docs index.
+  It links knowledge documents that live OUTSIDE this repo (a sibling repo's architecture map or
+  feature files, shared runbooks, other external documentation) into this project's local
+  knowledge base, so an LLM agent working in this repo can reach the cross-repo context.
+  PER-PROJECT, never a single workspace-level file. What it is NOT: a registry of the repo's OWN
+  docs — local knowledge files are discovered by convention (`docs/architecture.md`,
+  `docs/darvin/features/`) and MUST NOT be registered; working documents (plans in
+  `docs/darvin/plans/`, specs in `docs/darvin/spec/`, investigation outputs) MUST NOT be
+  registered either. Expected shape: a JSON object with a `docs` array, each entry
+  `{ "name": "...", "path": "<path relative to THAT repo's root, typically reaching outside it>", "description": "what this doc covers" }`.
 - **probe**: COMPOSITE, run per repo — for EVERY repo the target checkout declares (map section 1),
   from that repo's root:
   1. `test -f docs/local.config.json` — the file exists;
-  2. `jq -e '.docs | type == "array" and length > 0' docs/local.config.json` — valid JSON with a
-     non-empty `docs` array;
+  2. `jq -e '.docs | type == "array"' docs/local.config.json` — valid JSON with a `docs` array
+     (EMPTY is valid — a repo with no external docs to link has `"docs": []`);
   3. every declared `path` resolves relative to that repo's root: `jq -r '.docs[].path' docs/local.config.json`
-     and `test -e` each one.
-  PASS = all three legs in every repo in scope. FAIL = any repo missing the file, invalid
-  JSON / empty index, or any declared path dangling — name the failing repos and entries.
-- **remediation**: Create `docs/local.config.json` under EACH repo's own `docs/` and register that
-  project's docs in it (architecture map, runbooks, deployment notes, API contracts, env/infra
-  descriptions). A doc owned by another repo is linked by a path reaching into that repo (e.g.
-  `../backend-proj/docs/architecture.md`) rather than duplicated:
+     and `test -e` each one;
+  4. no entry points INSIDE the repo's own `docs/` (a self-registration is a misuse, not a link).
+  PASS = all legs in every repo in scope. FAIL = any repo missing the file, invalid JSON, a
+  dangling path, or a self-registered local doc — name the failing repos and entries.
+- **remediation**: Create `docs/local.config.json` under EACH repo's own `docs/` and link the
+  EXTERNAL knowledge docs this repo's work depends on — each by a path reaching into its owning
+  location (e.g. `../backend-proj/docs/architecture.md`), never duplicated, never the repo's own
+  local docs:
 
   ```json
   {
     "docs": [
-      { "name": "architecture", "path": "docs/architecture.md", "description": "topology, schema source of truth, event contracts, key flows" },
-      { "name": "infrastructure", "path": "docs/infra.md", "description": "hosts, containers, DB/broker endpoints, deploy surface" }
+      { "name": "backend-architecture", "path": "../backend-proj/docs/architecture.md", "description": "system map owned by the backend: topology, schema source of truth, event contracts, key flows" },
+      { "name": "shared-infrastructure", "path": "../infra/docs/infra.md", "description": "hosts, containers, DB/broker endpoints, deploy surface" }
     ]
   }
   ```

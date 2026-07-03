@@ -35,18 +35,18 @@ Verified against the code on YYYY-MM-DD.
 ## Unknowns                — UNKNOWN: <what> — <cheapest way to resolve>
 ```
 
-**3. The documentation indexes** — create or update EACH repo's `docs/local.config.json` (per-project, at that repo's root) registering the map, the feature files, and any pre-existing docs found during the sweep; cross-repo docs are linked by relative path, never duplicated. The schema is the one `preflight`'s `docs-config` probe validates (see `../../references/capabilities.md`) — do not invent another:
+**3. The external-docs indexes** — create or update EACH repo's `docs/local.config.json` (per-project, at that repo's root). The index links knowledge docs that live OUTSIDE the repo into its local knowledge base — e.g. the frontend repo links the backend-owned architecture map. It NEVER registers the repo's own docs: local knowledge files are discovered by convention (`docs/architecture.md`, `docs/darvin/features/`), and working documents (plans, specs, investigation outputs) never appear in any index. A repo with nothing external to link gets `{"docs": []}`. The schema is the one `preflight`'s `docs-config` probe validates (see `../../references/capabilities.md`) — do not invent another:
 
 ```json
 {
   "docs": [
-    { "name": "architecture", "path": "docs/architecture.md", "description": "system map: topology, schema source of truth, contracts, key flows" },
-    { "name": "feature-<slug>", "path": "docs/darvin/features/<feature>.md", "description": "<what the feature does>" }
+    { "name": "backend-architecture", "path": "../backend-proj/docs/architecture.md", "description": "system map owned by the backend: topology, schema source of truth, contracts, key flows" },
+    { "name": "backend-feature-<slug>", "path": "../backend-proj/docs/darvin/features/<feature>.md", "description": "the BE half of <feature>" }
   ]
 }
 ```
 
-`name`/`path`/`description` are required per entry (`path` relative to that repo's root); additional fields are allowed but never replace these.
+`name`/`path`/`description` are required per entry (`path` relative to that repo's root, typically reaching outside it); additional fields are allowed but never replace these.
 
 ## Refresh mode — never a blind rewrite
 
