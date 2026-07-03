@@ -42,7 +42,7 @@ After the last task (and subagent-driven-development's own final review step), r
 After the final gate clears, update the project's knowledge base to match what was just built, in the SAME worktree (so the docs land with the code in the drafted commits):
 
 - Update the affected `docs/darvin/features/<feature>.md` files — new behavior, changed entry points/flows/data, failure points added or removed — and create the feature file if the run introduced a new feature. Follow the `architect` skill's refresh rules: update only what the diff changed, preserve human edits, re-date the touched files. The doc changes join the drafted commit set.
-- Update the architecture map sections the diff invalidated (new contract, new table/column, new event) and the repo's `docs/local.config.json` if files were added.
+- Update the architecture map sections the diff invalidated (new contract, new table/column, new event). Never touch `docs/local.config.json` — local docs are discovered by convention; the index links external docs only.
 - The implementation plan normally carries this as its final task (the `implementator` contract); if the plan omitted it, do it anyway and note the plan gap in the run summary.
 - A run whose code changed behavior but whose knowledge base was not updated is NOT complete — stale docs poison every future session (TTT: Truth).
 

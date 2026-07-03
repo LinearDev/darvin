@@ -19,8 +19,8 @@ Answer a production question — or root-cause a defect — the way a senior eng
 
 Investigating "from memory" is the known failure mode. Before working any layer:
 
-1. Check EACH project (repo) in scope for its own `docs/local.config.json` — the documentation index is PER-PROJECT, at that repo's root (`front-end-proj/docs/local.config.json`, `backend-proj/docs/local.config.json`, ...), never one workspace-level file. When present, its `docs` entries are the authoritative list of that project's context docs (architecture, infrastructure, runbooks); read the ones relevant to the question instead of hunting the tree.
-2. Look for the target project's architecture map — a dated reference covering topology, schema source of truth, event contracts, correlation keys, and known flows (the index's `architecture` entry; fallback when no index exists: the owning repo's `docs/architecture.md`).
+1. Read EACH in-scope repo's local knowledge base at its convention paths: the architecture map (`docs/architecture.md` in the repo owning the system view) and the feature files (`docs/darvin/features/`).
+2. Then check each repo's `docs/local.config.json` — the EXTERNAL-docs index (per-project, at that repo's root): it links knowledge docs living OUTSIDE the repo (a sibling repo's map or feature files, shared runbooks). Follow the entries relevant to the question; the index never lists the repo's own docs.
 3. When the request names a feature, read its knowledge file first (`<repo>/docs/darvin/features/<feature>.md`) — that is the per-feature knowledge base the `architect` skill maintains.
 4. If no map exists, run the sibling `architect` skill BEFORE deep investigation — it sweeps the project and writes the map (per `../../references/architecture-map.md`), the feature files, and the indexes. Don't hand-build a partial map inline.
 5. When the knowledge base and the code disagree, the code wins — fix the doc (or re-run `architect` in refresh mode).
