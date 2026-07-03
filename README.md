@@ -35,6 +35,7 @@ git clone https://github.com/LinearDev/darvin.git
 .claude-plugin/
   plugin.json        # plugin manifest
   marketplace.json   # lets this repo be added as a marketplace
+commands/            # slash commands: /plan /implementator /executor /investigate /preflight
 skills/
   plan/SKILL.md                   # question-driven high-level planning under TTT
   implementator/SKILL.md          # turns the settled plan into an executable implementation plan
