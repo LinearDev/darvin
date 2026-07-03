@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Use when a task or feature needs a high-level implementation plan before any code is written - "plan this feature", "how would we build X", a requirements doc or ticket handed over, or scoping work whose approach is not yet settled. Produces a question-driven plan with every claim graded by evidence and every unknown surfaced to the user.
+description: Use when a task or feature needs a high-level implementation plan before any code is written - "plan this feature", "how would we build X", a requirements doc or ticket handed over, or scoping work whose approach is not yet settled.
 ---
 
 # Plan a task or feature — question-driven, TTT
@@ -17,7 +17,7 @@ Develop a high-level implementation plan the way a senior engineer does: interro
 
 ## Ground first
 
-Before generating questions, ground exactly as the sibling `investigate` skill does: read the target project's `docs/local.config.json` index and the docs it points to, then the architecture map; if no map exists, build one per `../../references/architecture-map.md` (relative to this SKILL.md) — a plan on an unmapped codebase is guesswork. If intent itself is unexplored (a vague "let's build X"), run superpowers:brainstorming BEFORE this skill.
+Before generating questions, ground exactly as the sibling `investigate` skill does: read each in-scope repo's own `docs/local.config.json` index (per-project, at that repo's root) and the docs it points to, then the architecture map and the relevant feature knowledge files (`docs/darvin/features/`); if no map exists, run the sibling `architect` skill first — a plan on an unmapped codebase is guesswork. If intent itself is unexplored (a vague "let's build X"), run superpowers:brainstorming BEFORE this skill.
 
 ## The question ledger — the engine of the plan
 
@@ -61,7 +61,7 @@ What can go wrong, blast radius, and the not-investigated list.
 Explicitly cut, so nobody discovers the cut during review.
 ```
 
-Save to `docs/plans/YYYY-MM-DD-<feature>.md` in the target project (user preference overrides) and register it in `docs/local.config.json`.
+Save to `docs/darvin/spec/YYYY-MM-DD-<feature>.md` inside the repo that owns the feature (user preference overrides — same convention as superpowers' `docs/superpowers/plans/`) and register it in THAT repo's `docs/local.config.json`.
 
 ## Self-review before handing over
 
@@ -71,4 +71,4 @@ Run writing-plans' self-review (spec coverage, placeholder scan, type consistenc
 
 - The plan is the deliverable. Do NOT start implementing, do NOT create branches/tickets. The next stages are separate, explicitly-authorized steps: the sibling `implementator` skill details this plan into an executable implementation plan, and the sibling `executor` skill builds it.
 - The planner never connects to the database — a data question that needs prod state is SQL handed to the dev, exactly as in the sibling `investigate` skill.
-- If a needed capability fails mid-plan (checkout, docs index, git auth), invoke the sibling `preflight` skill for that capability id.
+- If a needed capability fails mid-plan (checkout, docs index), invoke the sibling `preflight` skill for that capability id.

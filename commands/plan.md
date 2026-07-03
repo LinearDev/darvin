@@ -2,6 +2,6 @@
 description: Develop a question-driven high-level implementation plan under TTT (darvin-flow)
 ---
 
-Invoke the `plan` skill from the darvin-flow plugin (via the Skill tool) and follow it exactly.
+Read ${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md and follow it exactly, including its required background references. Do NOT invoke the Skill tool for this — the file you just read IS the skill.
 
 Task/feature to plan: $ARGUMENTS
