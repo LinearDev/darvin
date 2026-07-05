@@ -1,8 +1,8 @@
 {
   "name": "darvin-flow",
-  "description": "Planning, investigation, and dev-flow skills for backend service projects - production triage, root-cause analysis, gated fixes - governed by TTT: Truth, Trust, Transparency (never hide information from the user).",
+  "description": "A skill set from architecture to shipped code: forward design (architecture -> feature specs -> tracker tickets), then build (plan -> implement -> execute), plus production investigation and gated fixes - governed by TTT: Truth, Trust, Transparency (never hide information from the user).",
   "author": {
     "name": "Eugene K"
   },
-  "keywords": ["investigation", "triage", "root-cause", "debugging", "backend", "workflow"]
+  "keywords": ["architecture", "design", "spec", "planning", "tickets", "jira", "investigation", "triage", "root-cause", "debugging", "backend", "workflow"]
 }

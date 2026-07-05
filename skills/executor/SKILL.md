@@ -13,12 +13,13 @@ Execute an approved implementation plan task-by-task with fresh, minimal-context
 
 Execution starts ONLY on the user's explicit instruction, against an existing implementation plan document. No plan → route to `plan` / `implementator` first. A plan whose tasks carry `blocked-on: Q<n>` markers executes only the unblocked tasks; blocked ones are reported, never improvised around.
 
-**Commits are the dev's — always (the darvin no-auto-commit rule, `ttt.md`).** Implementer subagents NEVER run the plan's Commit steps; no subagent and no controller ever runs `git commit`. Work accumulates in the worktree: at each task boundary the controller records a drafted commit (the plan's drafted message + the file list), and a fix subagent's changes fold into the drafted commit of the task they amend (noted in its message). The run ends by presenting the drafted commit set for the dev to review and apply. This deliberately overrides the commit steps in superpowers:writing-plans/subagent-driven-development output — the steps become drafts, never actions.
+**Commits are the dev's — always (the darvin no-auto-commit rule, `ttt.md`).** Implementer subagents NEVER run the plan's Commit steps; no subagent and no controller ever runs `git commit`. Work accumulates in the project folder on the work branch: at each task boundary the controller records a drafted commit (the plan's drafted message + the file list), and a fix subagent's changes fold into the drafted commit of the task they amend (noted in its message). The run ends by presenting the drafted commit set for the dev to review and apply. This deliberately overrides the commit steps in superpowers:writing-plans/subagent-driven-development output — the steps become drafts, never actions.
 
-## Process — subagent-driven, in a worktree
+## Process — subagent-driven, in the project folder
+
+**Workspace: the project folder itself, ONLY.** Never create `.worktrees/` directories, `git worktree` checkouts, repo copies, or temp clones — this deliberately overrides superpowers:using-git-worktrees and subagent-driven-development's isolation advice. Before the first task, create the work branch (the plan's branch name, or `feat/<slug>`) IN the repo folder, cut from the UP-TO-DATE default branch — unless the dev explicitly names a different base, which is honored and recorded in the run summary. Either way: `git fetch` first and confirm the base is current and not diverged — a stale base builds on old code; a diverged or dirty base is reported to the dev before any task runs.
 
 **REQUIRED SUB-SKILLs:**
-- superpowers:using-git-worktrees — create the isolated workspace before the first task.
 - superpowers:subagent-driven-development — the process authority: fresh implementer subagent per task (its `implementer-prompt.md`), a task review (spec compliance + code quality) after each task (its `task-reviewer-prompt.md`), fix subagents for Critical/Important findings, continuous execution without between-task check-ins, and the pre-flight plan scan for internal conflicts before Task 1.
 
 The controller (you) coordinates and verifies; it does not implement. Each implementer gets ONLY its task text plus the plan's Global Constraints — never session history.
@@ -39,7 +40,7 @@ After the last task (and subagent-driven-development's own final review step), r
 
 ## Knowledge-base update — part of the run, not an afterthought
 
-After the final gate clears, update the project's knowledge base to match what was just built, in the SAME worktree (so the docs land with the code in the drafted commits):
+After the final gate clears, update the project's knowledge base to match what was just built, on the SAME work branch (so the docs land with the code in the drafted commits):
 
 - Update the affected `docs/darvin/features/<feature>.md` files — new behavior, changed entry points/flows/data, failure points added or removed — and create the feature file if the run introduced a new feature. Follow the `architect` skill's refresh rules: update only what the diff changed, preserve human edits, re-date the touched files. The doc changes join the drafted commit set.
 - Update the architecture map sections the diff invalidated (new contract, new table/column, new event). Never touch `docs/local.config.json` — local docs are discovered by convention; the index links external docs only.
@@ -53,7 +54,8 @@ End with a per-task table: task, model used, attempts/escalations, verification 
 ## Boundaries
 
 - **No auto-commit** — the run never applies a commit; it ends with the drafted commit set the dev applies.
-- **STOP at the push boundary.** Everything stays in the worktree. Present the drafted commits and the integration options (per superpowers:finishing-a-development-branch) and stop: applying commits is the dev's; push, PR/MR, merge, deploy are each a SEPARATE explicit instruction.
+- **STOP at the push boundary.** Everything stays in the project folder on the work branch. Present the drafted commits and the integration options (per superpowers:finishing-a-development-branch) and stop: applying commits is the dev's; push, PR/MR, merge, deploy are each a SEPARATE explicit instruction.
+- **Project folders only** — no `.worktrees/`, no worktree checkouts, no repo copies, no temp clones, ever.
 - Never connects to the database — a migration task WRITES the migration file; running anything against a live DB is handed to the dev, as in every sibling skill.
 - Scope is the plan: a gap discovered mid-run is reported (and routed to `implementator` for a plan revision) — never patched in ad hoc by the executor.
 - Capability failures (repo-gate toolchain, git auth, checkout) route to the sibling `preflight` skill.

@@ -15,7 +15,7 @@ The input is the high-level plan produced by the sibling `plan` skill (or an equ
 
 - **Check its question ledger.** Every plan-shaping question must be answered or explicitly accepted as open by the user. An open question that changes a task's shape BLOCKS that task — mark the task `blocked-on: Q<n>` rather than guessing an answer.
 - If there is no high-level plan and the request is still vague, route to the `plan` skill first — detailing an uninterrogated idea produces confident nonsense.
-- Ground exactly as the sibling skills do: each in-scope repo's local knowledge base at its convention paths (the architecture map at `docs/architecture.md`, feature files under `docs/darvin/features/`), then the external docs its `docs/local.config.json` index links; if the map is missing, run the sibling `architect` skill first.
+- Ground exactly as the sibling skills do — starting with the investigate skill's repo state gate (default branch, fetched, up to date; anything else reported first): each in-scope repo's local knowledge base at its convention paths (the architecture map at `docs/architecture.md`, feature files under `docs/darvin/features/`), then the external docs its `docs/local.config.json` index links; if the map is missing, run the sibling `architect` skill first.
 
 ## Write for the cheapest executor
 
