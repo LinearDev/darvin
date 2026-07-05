@@ -17,7 +17,7 @@ Develop a high-level implementation plan the way a senior engineer does: interro
 
 ## Ground first
 
-Before generating questions, ground exactly as the sibling `investigate` skill does: read each in-scope repo's local knowledge base at its convention paths (the architecture map at `docs/architecture.md`, the relevant feature files under `docs/darvin/features/`), then follow the external docs its `docs/local.config.json` index links; if no map exists, run the sibling `architect` skill first — a plan on an unmapped codebase is guesswork. If intent itself is unexplored (a vague "let's build X"), run superpowers:brainstorming BEFORE this skill.
+Before generating questions, ground exactly as the sibling `investigate` skill does — starting with its repo state gate (each repo on its default `main`/`master`/`dev` branch, fetched and up to date; anything else reported before work): read each in-scope repo's local knowledge base at its convention paths (the architecture map at `docs/architecture.md`, the relevant feature files under `docs/darvin/features/`), then follow the external docs its `docs/local.config.json` index links; if no map exists, run the sibling `architect` skill first — a plan on an unmapped codebase is guesswork. If intent itself is unexplored (a vague "let's build X"), run superpowers:brainstorming BEFORE this skill.
 
 ## The question ledger — the engine of the plan
 
